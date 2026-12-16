@@ -3,10 +3,8 @@ description = Adds support for "Sign in with Twitter"
 core = 7.x
 dependencies[] = twitter
 configure = admin/config/services/twitter/signin
+files[] = tests/twitter_signin_non_authenticated_account.test
 
-; Information added by Drupal.org packaging script on 2015-10-05
-version = "7.x-5.11"
-core = "7.x"
-project = "twitter"
-datestamp = "1444046332"
-
+version = 7.x-5.13
+project = twitter
+datestamp = 1797442854

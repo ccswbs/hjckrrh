@@ -1,0 +1,10 @@
+Twitter 7.x-5.x, xxxx-xx-xx (development version)
+-----------------------
+
+Twitter 7.x-5.13, 2026-12-16
+-----------------------
+- Security: Addresses access bypass in Sign in with Twitter through non-authenticated Twitter accounts; if Sign in with Twitter was enabled, see "Checking for misuse of non-authenticated Twitter accounts" in README.txt.
+
+Twitter 7.x-5.12, 2026-12-02
+-----------------------
+- Security: Addresses stored cross site scripting through unsanitized tweet author name, screen name, and profile image URL fields in the status template.

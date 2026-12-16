@@ -83,8 +83,28 @@ module. The following scenarios are being supported so far:
   account. This results in the Twitter account mecoming related to the user
   account so next time Twitter sign-in will work.
 
-* An existing user with an already configured Twitter account can log in
+* An existing user with an already OAuth-authorized Twitter account can log in
   automatically by clicking on the "Sign in with Twitter" button.
+
+Checking for misuse of non-authenticated Twitter accounts
+--------------------------------------------------------------------------------
+Before 7.x-5.13, the owner of a Twitter account added only to pull tweets could
+sign in with Twitter as the site user who added it. The update blocks new sign
+ins but keeps links already made. If Sign in with Twitter was enabled, list
+the links (add your table prefix if needed):
+
+  drush sqlq "SELECT a.uid, u.name, a.authname, t.screen_name FROM authmap a
+    INNER JOIN users u ON u.uid = a.uid
+    LEFT JOIN twitter_account t ON t.twitter_uid = a.authname
+    WHERE a.module = 'twitter'"
+
+A privileged user linked to a brand or feed account is suspect. Delete such a
+link with:
+
+  drush sqlq "DELETE FROM authmap WHERE module = 'twitter' AND uid = UID"
+
+A wrongly deleted link comes back the next time its owner signs in with
+Twitter.
 
 
 Credits / Contact

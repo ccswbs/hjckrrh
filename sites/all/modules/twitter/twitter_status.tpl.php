@@ -7,8 +7,8 @@
 ?>
 <div class="twitter-status clearfix">
   <div class="avatar">
-    <a href="https://twitter.com/<?php print $author->screen_name; ?>" title="<?php print $author->name; ?>">
-      <img src="<?php print $author->profile_image_url; ?>" alt="<?php print $author->name; ?>" />
+    <a href="https://twitter.com/<?php print check_plain($author->screen_name); ?>" title="<?php print check_plain($author->name); ?>">
+      <img src="<?php print check_url($author->profile_image_url); ?>" alt="<?php print check_plain($author->name); ?>" />
     </a>
   </div>
 
@@ -18,11 +18,11 @@
 
   <div class="name-handle">
     <div class="name">
-      <a href="https://twitter.com/<?php print $author->screen_name; ?>"><?php print $author->name; ?></a>
+      <a href="https://twitter.com/<?php print check_plain($author->screen_name); ?>"><?php print check_plain($author->name); ?></a>
     </div>
 
     <div class="handle">
-      <a href="https://twitter.com/<?php print $author->screen_name; ?>">@<?php print $author->screen_name; ?></a>
+      <a href="https://twitter.com/<?php print check_plain($author->screen_name); ?>">@<?php print check_plain($author->screen_name); ?></a>
     </div>
   </div>
 

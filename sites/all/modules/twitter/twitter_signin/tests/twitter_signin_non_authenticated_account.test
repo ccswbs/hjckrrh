@@ -1,0 +1,117 @@
+<?php
+
+/**
+ * @file
+ * Tests that Sign in with Twitter only uses OAuth-authorized accounts.
+ */
+
+/**
+ * Tests signin against non-authenticated Twitter accounts.
+ */
+class TwitterSigninNonAuthenticatedAccountTestCase extends DrupalWebTestCase {
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function getInfo() {
+    return array(
+      'name' => 'Sign in with non-authenticated accounts',
+      'description' => 'Tests that only OAuth-authorized Twitter accounts can be used to sign in.',
+      'group' => 'Twitter',
+    );
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function setUp() {
+    parent::setUp('twitter', 'twitter_signin');
+    variable_set('twitter_signin_register', 1);
+  }
+
+  /**
+   * Adds a Twitter account record owned by a site user.
+   */
+  protected function addTwitterAccount($twitter_uid, $screen_name, $uid, $oauth_token = NULL, $oauth_token_secret = NULL) {
+    $fields = array(
+      'twitter_uid' => $twitter_uid,
+      'screen_name' => $screen_name,
+      'uid' => $uid,
+      'created_time' => REQUEST_TIME,
+      'utc_offset' => 0,
+    );
+    if (isset($oauth_token)) {
+      $fields['oauth_token'] = $oauth_token;
+    }
+    if (isset($oauth_token_secret)) {
+      $fields['oauth_token_secret'] = $oauth_token_secret;
+    }
+    db_insert('twitter_account')->fields($fields)->execute();
+  }
+
+  /**
+   * Runs the Sign in with Twitter callback as an anonymous visitor.
+   *
+   * @return int
+   *   The uid the visitor ended up logged in as.
+   */
+  protected function signInWithTwitter($twitter_uid, $screen_name) {
+    global $user;
+    $original_user = $user;
+    drupal_save_session(FALSE);
+    $user = drupal_anonymous_user();
+    $form = array();
+    $form_state = array(
+      'twitter_oauth' => array(
+        'response' => array(
+          'user_id' => $twitter_uid,
+          'screen_name' => $screen_name,
+          'oauth_token' => $this->randomName(),
+          'oauth_token_secret' => $this->randomName(),
+        ),
+      ),
+    );
+    twitter_signin_oauth_callback_submit($form, $form_state);
+    $uid = $user->uid;
+    $user = $original_user;
+    drupal_save_session(TRUE);
+    return $uid;
+  }
+
+  /**
+   * Tests that non-authenticated accounts register a new user, not the owner.
+   */
+  public function testNonAuthenticatedAccountSignin() {
+    $victim = $this->drupalCreateUser();
+
+    // Accounts without both an OAuth token and secret are not authenticated.
+    $tokens = array(
+      'null' => array(NULL, NULL),
+      'empty' => array('', ''),
+      'secretless' => array('token', ''),
+      'tokenless' => array('', 'secret'),
+    );
+    $twitter_uid = 1000;
+    foreach ($tokens as $label => $token) {
+      $twitter_uid++;
+      $screen_name = 'pulled_' . $label;
+      $this->addTwitterAccount($twitter_uid, $screen_name, $victim->uid, $token[0], $token[1]);
+
+      $uid = $this->signInWithTwitter($twitter_uid, $screen_name);
+      $this->assertTrue($uid > 0, format_string('Signin with a @label token registered a new user.', array('@label' => $label)));
+      $this->assertNotEqual($uid, $victim->uid, format_string('Signin with a @label token did not log in as the account owner.', array('@label' => $label)));
+    }
+  }
+
+  /**
+   * Tests that an OAuth-authorized account still signs in as its owner.
+   */
+  public function testAuthenticatedAccountSignin() {
+    $owner = $this->drupalCreateUser();
+    $this->addTwitterAccount(2001, 'authorized', $owner->uid, 'token', 'secret');
+
+    $this->assertEqual($this->signInWithTwitter(2001, 'authorized'), $owner->uid, 'Signin with an authorized account logged in as its owner.');
+    $this->assertEqual($this->signInWithTwitter(2001, 'authorized'), $owner->uid, 'Signin again through the stored authmap logged in as its owner.');
+  }
+
+}

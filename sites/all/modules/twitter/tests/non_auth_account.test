@@ -1,0 +1,87 @@
+<?php
+
+/**
+ * @file
+ * Tests adding non-authenticated Twitter accounts.
+ */
+
+/**
+ * Tests that a non-authenticated add cannot take over an existing account.
+ */
+class TwitterNonAuthAccountTestCase extends DrupalWebTestCase {
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function getInfo() {
+    return array(
+      'name' => 'Non-authenticated account takeover',
+      'description' => 'Tests that adding a non-authenticated account cannot reassign an existing account.',
+      'group' => 'Twitter',
+    );
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function setUp() {
+    parent::setUp('views', 'twitter');
+  }
+
+  /**
+   * Tests that a non-authenticated add does not take over an existing account.
+   */
+  public function testNonAuthAccountTakeover() {
+    // An OAuth-linked account whose handle was renamed on Twitter.
+    $owner = $this->drupalCreateUser();
+    db_insert('twitter_account')->fields(array(
+      'twitter_uid' => 3001,
+      'screen_name' => 'oldname',
+      'uid' => $owner->uid,
+      'oauth_token' => 'token',
+      'oauth_token_secret' => 'secret',
+      'created_time' => REQUEST_TIME,
+      'utc_offset' => 0,
+    ))->execute();
+
+    // Serve the users/show API response from a static file.
+    $directory = 'public://twitter_api/1.1/users';
+    file_prepare_directory($directory, FILE_CREATE_DIRECTORY);
+    file_put_contents($directory . '/show.json', drupal_json_encode(array(
+      'id' => 3001,
+      'screen_name' => 'newname',
+      'name' => 'newname',
+      'location' => '',
+      'description' => '',
+      'url' => '',
+      'followers_count' => 0,
+      'friends_count' => 0,
+      'statuses_count' => 0,
+      'favourites_count' => 0,
+      'protected' => FALSE,
+      'profile_image_url' => '',
+      'profile_background_color' => '',
+      'profile_text_color' => '',
+      'profile_link_color' => '',
+      'profile_sidebar_fill_color' => '',
+      'profile_sidebar_border_color' => '',
+      'profile_background_image_url' => '',
+      'profile_background_tile' => FALSE,
+      'verified' => FALSE,
+      'created_at' => 'Mon Jan 01 00:00:00 +0000 2018',
+      'utc_offset' => 0,
+    )));
+    variable_set('twitter_api', file_create_url('public://twitter_api'));
+    variable_set('twitter_consumer_key', 'twitter_consumer_key');
+    variable_set('twitter_consumer_secret', 'twitter_consumer_secret');
+
+    $attacker = $this->drupalCreateUser(array('add twitter accounts'));
+    $this->drupalLogin($attacker);
+    $this->drupalPost('user/' . $attacker->uid . '/edit/twitter', array('screen_name' => 'newname'), t('Add a non-authenticated account'));
+    $this->assertRaw(t('The Twitter account <em>@name</em> has been added already.', array('@name' => 'newname')), 'Adding an existing account was refused.');
+
+    $uid = db_query('SELECT uid FROM {twitter_account} WHERE twitter_uid = 3001')->fetchField();
+    $this->assertEqual($uid, $owner->uid, 'The existing account still belongs to its owner.');
+  }
+
+}

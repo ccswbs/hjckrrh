@@ -587,6 +587,10 @@ function twitter_non_auth_account_form_submit($form, &$form_state) {
     form_set_error('screen_name', t('Could not add the Twitter account <em>@name</em>. ' .
       'Check the recent messages log.', array('@name' => $name)));
   }
+  // The screen name may have changed, so check for the account by its ID too.
+  elseif (twitter_account_load($twitter_account->id)) {
+    form_set_error('screen_name', t('The Twitter account <em>@name</em> has been added already.', array('@name' => $name)));
+  }
   else {
     $twitter_account->uid = $form_state['values']['uid'];
     twitter_account_save($twitter_account, FALSE);
