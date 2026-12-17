@@ -6,6 +6,8 @@ files[] = twitter_views_field_handlers.inc
 files[] = twitter.lib.php
 files[] = tests/core.test
 files[] = tests/input_filters.test
+files[] = tests/theme_status.test
+files[] = tests/non_auth_account.test
 dependencies[] = oauth_common
 configure = admin/config/services/twitter
 
@@ -13,9 +15,6 @@ configure = admin/config/services/twitter
 test_dependencies[] = oauth
 test_dependencies[] = views
 
-; Information added by Drupal.org packaging script on 2015-10-05
-version = "7.x-5.11"
-core = "7.x"
-project = "twitter"
-datestamp = "1444046332"
-
+version = 7.x-5.13
+project = twitter
+datestamp = 1797442854

@@ -1,0 +1,73 @@
+<?php
+
+/**
+ * @file
+ * Tests output escaping of the twitter_status theme/template.
+ */
+
+/**
+ * Verifies that theme('twitter_status') escapes attacker-controlled author
+ * fields (display name, screen name, profile image URL) so that Twitter user
+ * data stored in {twitter_account} cannot result in stored XSS.
+ */
+class TwitterStatusThemeTest extends DrupalWebTestCase {
+
+  public static function getInfo() {
+    return array(
+      'name' => t('Status theme escaping'),
+      'description' => t('Tests that the twitter_status template escapes author fields to prevent stored XSS.'),
+      'group' => t('Twitter'),
+    );
+  }
+
+  function setUp() {
+    parent::setUp('twitter');
+  }
+
+  /**
+   * Renders a tweet whose author fields contain XSS payloads.
+   */
+  public function testAuthorFieldEscaping() {
+    // Author fields come straight from the Twitter API (e.g. via the mentions
+    // timeline import) and are stored verbatim, so an attacker controls their
+    // own display name, handle and profile image URL.
+    $author = (object) array(
+      'screen_name' => 'evil"><script>alert(/screen_name/)</script>',
+      'name' => 'Evil"><script>alert(/name/)</script>',
+      'profile_image_url' => 'javascript:alert(/img/)//"><script>alert(/img2/)</script>',
+    );
+
+    $status = (object) array(
+      'text' => 'A harmless tweet body.',
+      'created_time' => REQUEST_TIME - 60,
+      'twitter_id' => 123456789,
+    );
+
+    $output = theme('twitter_status', array(
+      'status' => $status,
+      'author' => $author,
+      'reply' => t('Reply'),
+      'retweet' => t('Retweet'),
+      'favorite' => t('Favorite'),
+    ));
+
+    // No author field may emit a live <script> tag (text-context injection on
+    // the name/handle links).
+    $this->assertTrue(strpos($output, '<script>alert') === FALSE,
+      t('Author fields do not render as raw <script> markup.'));
+
+    // The display name must be HTML-encoded by check_plain() and appear as
+    // inert text instead.
+    $this->assertTrue(strpos($output, '&lt;script&gt;alert') !== FALSE,
+      t('Author display name is HTML-escaped via check_plain().'));
+
+    // Neither the name nor the screen_name may break out of the surrounding
+    // HTML attributes (href="", title="", alt="").
+    $this->assertTrue(strpos($output, '"><script') === FALSE,
+      t('Author fields cannot break out of HTML attributes.'));
+
+    // check_url() must strip the dangerous protocol from the profile image URL.
+    $this->assertTrue(strpos($output, 'javascript:') === FALSE,
+      t('Dangerous protocol in profile_image_url is stripped by check_url().'));
+  }
+}

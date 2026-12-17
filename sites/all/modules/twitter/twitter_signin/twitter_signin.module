@@ -178,7 +178,8 @@ function twitter_signin_oauth_callback_submit(&$form, &$form_state) {
     $success = TRUE;
   }
   else {
-    $uid = db_query("SELECT uid FROM {twitter_account} WHERE twitter_uid = :twitter_uid",
+    // Only accounts authorized through OAuth may sign in as their owner.
+    $uid = db_query("SELECT uid FROM {twitter_account} WHERE twitter_uid = :twitter_uid AND oauth_token <> '' AND oauth_token_secret <> ''",
       array(':twitter_uid' => $response['user_id']))->fetchField();
 
     // We have an existing Twitter account - set it up for login.

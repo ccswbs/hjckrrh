@@ -1,0 +1,15 @@
+{
+  "name": "drupal/twitter",
+  "type": "drupal-module",
+  "description": "Adds integration with the Twitter microblogging service.",
+  "keywords": ["Drupal"],
+  "license": "GPL-2.0+",
+  "authors": [],
+  "support": {},
+  "require": {
+    "drupal/oauth": "^3.4"
+  },
+  "require-dev": {
+    "drupal/views": "^3.30"
+  }
+}
